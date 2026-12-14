@@ -1,7 +1,9 @@
 <?php
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\LoginController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\DashboardController;
 use Inertia\Inertia;
 
 Route::get('/', function () {
@@ -16,25 +18,36 @@ Route::middleware('guest')->group(function () {
 
 // Pages réservées aux utilisateurs connectés
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', function () {
-        return Inertia::render('Dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->name('dashboard');
 
+    // Produits
     Route::get('/products', [ProductController::class, 'index'])
-    ->name('products');
+        ->name('products');
 
     Route::post('/products', [ProductController::class, 'store'])
-    ->name('products.store');
+        ->name('products.store');
 
     Route::put('/products/{product}', [ProductController::class, 'update'])
-    ->name('products.update');
+        ->name('products.update');
 
     Route::delete('/products/{product}', [ProductController::class, 'destroy'])
-    ->name('products.destroy');
-    Route::get('/categories', function () {
-        return Inertia::render('Categories');
-    })->name('categories');
+        ->name('products.destroy');
 
+    // Catégories
+    Route::get('/categories', [CategoryController::class, 'index'])
+        ->name('categories');
+
+    Route::post('/categories', [CategoryController::class, 'store'])
+        ->name('categories.store');
+
+    Route::put('/categories/{category}', [CategoryController::class, 'update'])
+        ->name('categories.update');
+
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])
+        ->name('categories.destroy');
+
+    // Pages à venir
     Route::get('/sales', function () {
         return Inertia::render('Sales');
     })->name('sales');

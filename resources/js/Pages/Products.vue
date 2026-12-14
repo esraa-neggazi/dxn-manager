@@ -9,10 +9,22 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    categories: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 const page = usePage();
 const currentUser = computed(() => page.props.auth?.user);
+
+const categoryName = (product) => {
+    const found = props.categories.find(
+        category => String(category.id) === String(product.category_id)
+    );
+
+    return found?.name || 'Non définie';
+};
 
 const search = ref('');
 const selectedCategory = ref('');
@@ -20,19 +32,13 @@ const showForm = ref(false);
 const editingProduct = ref(null);
 const form = useForm({
     name: '',
-    category: '',
+    category_id: '',
     price: '',
     stock: '',
     description: '',
     image: null,
 });
 
-const categories = [
-    'Alimentation et boissons',
-    'Compléments alimentaires',
-    'Soins personnels et cosmétiques',
-    'Autres produits',
-];
 
 const filteredProducts = computed(() => {
     return props.products.filter(product => {
@@ -41,7 +47,10 @@ const filteredProducts = computed(() => {
             .includes(search.value.toLowerCase());
 
         const matchesCategory = !selectedCategory.value ||
-            product.category === selectedCategory.value;
+            String(
+                product.category_id
+                ?? props.categories.find(category => category.name === product.category)?.id
+            ) === String(selectedCategory.value)
 
         return matchesSearch && matchesCategory;
     });
@@ -94,7 +103,9 @@ const editProduct = (product) => {
     editingProduct.value = product;
 
     form.name = product.name;
-    form.category = product.category || '';
+    form.category_id = product.category_id
+    || props.categories.find(category => category.name === product.category)?.id
+    || '';
     form.price = product.price;
     form.stock = product.stock;
     form.description = product.description || '';
@@ -178,11 +189,11 @@ const deleteProduct = (product) => {
                         <select v-model="selectedCategory">
                             <option value="">Toutes les catégories</option>
                             <option
-                                v-for="category in categories"
-                                :key="category"
-                                :value="category"
+                                v-for="category in props.categories"
+                                :key="category.id"
+                                :value="String(category.id)"
                             >
-                                {{ category }}
+                                {{ category.name }}
                             </option>
                         </select>
                     </div>
@@ -221,7 +232,7 @@ const deleteProduct = (product) => {
 
                                     <td>
                                         <span class="category-badge">
-                                            {{ product.category || 'Non définie' }}
+                                            {{ categoryName(product) }}
                                         </span>
                                     </td>
 
@@ -260,7 +271,7 @@ const deleteProduct = (product) => {
                                 </tr>
 
                                 <tr v-if="filteredProducts.length === 0">
-                                    <td colspan="5" class="empty-state">
+                                    <td colspan="6" class="empty-state">
                                         <span>📦</span>
                                         <strong>Aucun produit trouvé</strong>
                                         <p>Ajoutez votre premier produit ou modifiez votre recherche.</p>
@@ -298,19 +309,14 @@ const deleteProduct = (product) => {
                     <small v-if="form.errors.name" class="error">{{ form.errors.name }}</small>
                     <label>Catégorie *</label>
 
-                    <select v-model="form.category">
-                        <option value="">Sélectionner une catégorie</option>
-                        <option value="Alimentation et boissons">
-                            Alimentation et boissons
-                        </option>
-                        <option value="Compléments alimentaires">
-                            Compléments alimentaires
-                        </option>
-                        <option value="Soins personnels et cosmétiques">
-                            Soins personnels et cosmétiques
-                        </option>
-                        <option value="Autres produits">
-                            Autres produits
+                    <select v-model="form.category_id">
+                        <option value="">Choisir une catégorie</option>
+                        <option
+                            v-for="category in props.categories"
+                            :key="category.id"
+                            :value="category.id"
+                        >
+                            {{ category.name }}
                         </option>
                     </select>
 

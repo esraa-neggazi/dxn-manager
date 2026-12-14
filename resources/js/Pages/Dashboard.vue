@@ -56,12 +56,34 @@ const menuItems = [
     { icon: 'clock', label: 'Historique', href: '/history' },
 ];
 
+
 const statistics = computed(() => [
-    { title: 'Produits disponibles', value: props.stats.productsCount, icon: 'box', color: 'green' },
-    { title: 'Valeur du stock', value: Number(props.stats.stockValue || 0).toLocaleString('fr-FR') + ' DA', icon: 'coins', color: 'blue' },
-    { title: 'Ventes du mois', value: props.stats.monthlySales, icon: 'cart', color: 'purple' },
-    { title: 'Stock faible', value: String(props.stats.lowStockCount).padStart(2, '0'), icon: 'warning', color: 'orange' },
+    {
+        title: 'Produits disponibles',
+        value: props.stats.totalProducts,
+        icon: 'box',
+        color: 'green'
+    },
+    {
+        title: 'Valeur du stock',
+        value: Number(props.stats.stockValue || 0).toLocaleString('fr-FR') + ' DA',
+        icon: 'coins',
+        color: 'blue'
+    },
+    {
+        title: 'Ventes du mois',
+        value: '—',
+        icon: 'cart',
+        color: 'purple'
+    },
+    {
+        title: 'Stock faible',
+        value: String(props.stats.lowStock).padStart(2, '0'),
+        icon: 'warning',
+        color: 'orange'
+    },
 ]);
+
 
 const formattedMovements = computed(() =>
     props.recentMovements.map((movement, index) => ({
@@ -208,7 +230,7 @@ const hideImage = (e) => { e.target.style.visibility = 'hidden'; };
                                 <p>Suivi des entrées et des ventes de produits DXN.</p>
                             </div>
                         </div>
-                        <span class="demo-label">Exemples temporaires</span>
+                        
                     </div>
 
                     <div class="table-container">
