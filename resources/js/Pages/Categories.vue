@@ -1,7 +1,8 @@
+
 <script setup>
 import { ref, computed } from 'vue';
 import { useForm, usePage, router } from '@inertiajs/vue3';
-import Sidebar from '@/Components/Sidebar.vue';
+import AppLayout from '@/Pages/AppLayout.vue';
 
 const props = defineProps({
     categories: {
@@ -11,7 +12,6 @@ const props = defineProps({
 });
 
 const page = usePage();
-const currentUser = computed(() => page.props.auth?.user);
 
 const search = ref('');
 const showForm = ref(false);
@@ -69,242 +69,200 @@ const deleteCategory = (category) => {
 };
 </script>
 
+
+
 <template>
-    <div class="categories-layout">
-        <Sidebar />
+    <AppLayout
+        title="Catégories"
+        subtitle="Organisez vos produits DXN par catégorie."
+    >
+        <div class="page-intro">
+            <div>
+                <span class="eyebrow">GESTION COMMERCIALE</span>
+                <h2>Vos catégories DXN</h2>
+                <p>Créez, modifiez et supprimez les catégories de produits.</p>
+            </div>
 
-        <main class="main-content">
-            <header class="topbar">
+            <button class="add-button" @click="openCreate">
+                <span>＋</span> Ajouter une catégorie
+            </button>
+        </div>
+
+        <div class="summary-row">
+            <div class="summary-card">
+                <div class="summary-icon">🏷️</div>
                 <div>
-                    <h1>Catégories</h1>
-                    <p>Organisez vos produits DXN par catégorie.</p>
+                    <p>Total des catégories</p>
+                    <strong>{{ categories.length }}</strong>
                 </div>
+            </div>
 
-                <div class="profile">
-                    <div class="avatar">
-                        {{ currentUser?.name?.charAt(0).toUpperCase() || 'U' }}
-                    </div>
-                    <div class="profile-info">
-                        <strong>{{ currentUser?.name || 'Utilisateur' }}</strong>
-                        <small>Gestionnaire</small>
-                    </div>
+            <div class="summary-card">
+                <div class="summary-icon">📦</div>
+                <div>
+                    <p>Produits classés</p>
+                    <strong>{{ totalProducts }}</strong>
                 </div>
-            </header>
+            </div>
+        </div>
 
-            <section class="content">
-                <div class="page-intro">
-                    <div>
-                        <span class="eyebrow">GESTION COMMERCIALE</span>
-                        <h2>Vos catégories DXN</h2>
-                        <p>Créez, modifiez et supprimez les catégories de produits.</p>
-                    </div>
+        <div v-if="page.props.errors?.delete" class="alert-error">
+            {{ page.props.errors.delete }}
+        </div>
 
-                    <button class="add-button" @click="openCreate">
-                        <span>＋</span> Ajouter une catégorie
-                    </button>
+        <section class="catalog-section">
+            <div class="catalog-heading">
+                <h3>Liste des catégories</h3>
+                <p>Consultez et gérez vos catégories.</p>
+            </div>
+
+            <div class="filters">
+                <div class="search-box">
+                    <span>⌕</span>
+                    <input
+                        v-model="search"
+                        type="search"
+                        placeholder="Rechercher une catégorie..."
+                    >
                 </div>
+            </div>
 
-                <div class="summary-row">
-                    <div class="summary-card">
-                        <div class="summary-icon">🏷️</div>
-                        <div>
-                            <p>Total des catégories</p>
-                            <strong>{{ categories.length }}</strong>
-                        </div>
-                    </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CATÉGORIE</th>
+                            <th>PRODUITS</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
 
-                    <div class="summary-card">
-                        <div class="summary-icon">📦</div>
-                        <div>
-                            <p>Produits classés</p>
-                            <strong>{{ totalProducts }}</strong>
-                        </div>
-                    </div>
-                </div>
+                    <tbody>
+                        <tr
+                            v-for="category in filteredCategories"
+                            :key="category.id"
+                        >
+                            <td>
+                                <div class="category-cell">
+                                    <span class="category-icon">🏷️</span>
+                                    <strong>{{ category.name }}</strong>
+                                </div>
+                            </td>
 
-                <!-- Message d'erreur (ex : suppression refusée) -->
-                <div v-if="page.props.errors?.delete" class="alert-error">
-                    {{ page.props.errors.delete }}
-                </div>
+                            <td>
+                                <span class="count-badge">
+                                    {{ category.products_count }} produit(s)
+                                </span>
+                            </td>
 
-                <section class="catalog-section">
-                    <div class="catalog-heading">
-                        <h3>Liste des catégories</h3>
-                        <p>Consultez et gérez vos catégories.</p>
-                    </div>
+                            <td>
+                                <button
+                                    type="button"
+                                    class="edit-button"
+                                    @click="openEdit(category)"
+                                >
+                                    ✏️ Modifier
+                                </button>
 
-                    <div class="filters">
-                        <div class="search-box">
-                            <span>⌕</span>
-                            <input
-                                v-model="search"
-                                type="search"
-                                placeholder="Rechercher une catégorie..."
-                            >
-                        </div>
-                    </div>
+                                <button
+                                    type="button"
+                                    class="delete-button"
+                                    @click="deleteCategory(category)"
+                                >
+                                    🗑️ Supprimer
+                                </button>
+                            </td>
+                        </tr>
 
-                    <div class="table-container">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>CATÉGORIE</th>
-                                    <th>PRODUITS</th>
-                                    <th>ACTIONS</th>
-                                </tr>
-                            </thead>
+                        <tr v-if="filteredCategories.length === 0">
+                            <td colspan="3" class="empty-state">
+                                <span>🏷️</span>
+                                <strong>Aucune catégorie trouvée</strong>
+                                <p>
+                                    Ajoutez votre première catégorie ou modifiez votre recherche.
+                                </p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
 
-                            <tbody>
-                                <tr v-for="category in filteredCategories" :key="category.id">
-                                    <td>
-                                        <div class="category-cell">
-                                            <span class="category-icon">🏷️</span>
-                                            <strong>{{ category.name }}</strong>
-                                        </div>
-                                    </td>
-
-                                    <td>
-                                        <span class="count-badge">
-                                            {{ category.products_count }} produit(s)
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <button type="button" class="edit-button" @click="openEdit(category)">
-                                            ✏️ Modifier
-                                        </button>
-                                        <button type="button" class="delete-button" @click="deleteCategory(category)">
-                                            🗑️ Supprimer
-                                        </button>
-                                    </td>
-                                </tr>
-
-                                <tr v-if="filteredCategories.length === 0">
-                                    <td colspan="3" class="empty-state">
-                                        <span>🏷️</span>
-                                        <strong>Aucune catégorie trouvée</strong>
-                                        <p>Ajoutez votre première catégorie ou modifiez votre recherche.</p>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="table-footer">
-                        {{ filteredCategories.length }} catégorie(s) affichée(s)
-                    </div>
-                </section>
-
-                <footer>© 2026 DXN Manager — Gestion commerciale.</footer>
-            </section>
-        </main>
+            <div class="table-footer">
+                {{ filteredCategories.length }} catégorie(s) affichée(s)
+            </div>
+        </section>
 
         <!-- FORMULAIRE -->
-        <div v-if="showForm" class="modal-overlay" @click.self="closeForm">
+        <div
+            v-if="showForm"
+            class="modal-overlay"
+            @click.self="closeForm"
+        >
             <div class="modal">
                 <div class="modal-header">
                     <div>
                         <span class="eyebrow">
                             {{ editingCategory ? 'MODIFICATION' : 'NOUVELLE CATÉGORIE' }}
                         </span>
-                        <h3>{{ editingCategory ? 'Modifier la catégorie' : 'Ajouter une catégorie' }}</h3>
+
+                        <h3>
+                            {{ editingCategory ? 'Modifier la catégorie' : 'Ajouter une catégorie' }}
+                        </h3>
                     </div>
-                    <button class="close-button" @click="closeForm">×</button>
+
+                    <button class="close-button" @click="closeForm">
+                        ×
+                    </button>
                 </div>
 
                 <form @submit.prevent="saveCategory">
                     <label>Nom de la catégorie *</label>
-                    <input v-model="form.name" type="text" placeholder="Ex : Soins personnels" autofocus>
-                    <small v-if="form.errors.name" class="error">{{ form.errors.name }}</small>
+
+                    <input
+                        v-model="form.name"
+                        type="text"
+                        placeholder="Ex : Soins personnels"
+                        autofocus
+                    >
+
+                    <small v-if="form.errors.name" class="error">
+                        {{ form.errors.name }}
+                    </small>
 
                     <div class="modal-actions">
-                        <button type="button" class="cancel-button" @click="closeForm">
+                        <button
+                            type="button"
+                            class="cancel-button"
+                            @click="closeForm"
+                        >
                             Annuler
                         </button>
-                        <button type="submit" class="save-button" :disabled="form.processing">
-                            {{ form.processing ? 'Enregistrement...' : (editingCategory ? 'Enregistrer les modifications' : 'Enregistrer la catégorie') }}
+
+                        <button
+                            type="submit"
+                            class="save-button"
+                            :disabled="form.processing"
+                        >
+                            {{
+                                form.processing
+                                    ? 'Enregistrement...'
+                                    : (editingCategory
+                                        ? 'Enregistrer les modifications'
+                                        : 'Enregistrer la catégorie')
+                            }}
                         </button>
                     </div>
                 </form>
             </div>
         </div>
-    </div>
+    </AppLayout>
 </template>
+
+
 
 <style scoped>
 * {
     box-sizing: border-box;
-}
-
-.categories-layout {
-    display: flex;
-    min-height: 100vh;
-    background: #faf9f6;
-    color: #26352d;
-    font-family: 'Inter', Arial, sans-serif;
-}
-
-.main-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.topbar {
-    min-height: 85px;
-    padding: 17px 35px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #faf9f6;
-}
-
-.topbar h1 {
-    margin: 0 0 6px;
-    font-size: 25px;
-    color: #222d26;
-}
-
-.topbar p {
-    margin: 0;
-    color: #68736d;
-    font-size: 13px;
-}
-
-.profile {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.avatar {
-    width: 43px;
-    height: 43px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: #e3efe5;
-    color: #245638;
-    font-size: 18px;
-    font-weight: bold;
-}
-
-.profile-info strong,
-.profile-info small {
-    display: block;
-}
-
-.profile-info strong {
-    font-size: 13px;
-}
-
-.profile-info small {
-    margin-top: 5px;
-    color: #818b84;
-    font-size: 11px;
-}
-
-.content {
-    padding: 15px 35px 30px;
 }
 
 .page-intro {
@@ -562,14 +520,7 @@ tbody tr:hover {
     font-size: 11px;
 }
 
-footer {
-    padding: 25px 0 10px;
-    text-align: center;
-    color: #77827a;
-    font-size: 11px;
-}
-
-/* Fenêtre */
+/* Fenêtre d'ajout et de modification */
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -657,24 +608,10 @@ footer {
     cursor: not-allowed;
 }
 
-@media (max-width: 900px) {
-    .content {
-        padding: 15px 20px 25px;
-    }
-
-    .topbar {
-        padding: 17px 20px;
-    }
-}
-
 @media (max-width: 650px) {
     .page-intro {
         align-items: flex-start;
         flex-direction: column;
-    }
-
-    .profile-info {
-        display: none;
     }
 
     .catalog-section {

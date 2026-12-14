@@ -1,8 +1,8 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { useForm, usePage } from '@inertiajs/vue3';
-import Sidebar from '@/Components/Sidebar.vue';
+import { useForm } from '@inertiajs/vue3';
+import AppLayout from '@/Pages/AppLayout.vue';
 
 const props = defineProps({
     products: {
@@ -15,8 +15,6 @@ const props = defineProps({
     },
 });
 
-const page = usePage();
-const currentUser = computed(() => page.props.auth?.user);
 
 const categoryName = (product) => {
     const found = props.categories.find(
@@ -125,190 +123,189 @@ const deleteProduct = (product) => {
 
 </script>
 
+
 <template>
-    <div class="products-layout">
-        <Sidebar />
+    <AppLayout
+        title="Produits DXN"
+        subtitle="Gérez votre catalogue de produits."
+    >
+        <div class="page-intro">
+            <div>
+                <span class="eyebrow">GESTION COMMERCIALE</span>
+                <h2>Votre catalogue DXN</h2>
+                <p>Retrouvez et gérez tous vos produits.</p>
+            </div>
 
-        <main class="main-content">
-            <header class="topbar">
+            <button class="add-button" @click="showForm = true">
+                <span>＋</span> Ajouter un produit
+            </button>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">📦</div>
+            <div>
+                <p>Total des produits</p>
+                <strong>{{ products.length }}</strong>
+            </div>
+        </div>
+
+        <section class="catalog-section">
+            <div class="catalog-heading">
                 <div>
-                    <h1>Produits DXN</h1>
-                    <p>Gérez votre catalogue de produits.</p>
+                    <h3>Liste des produits</h3>
+                    <p>Consultez les informations de votre catalogue.</p>
+                </div>
+            </div>
+
+            <div class="filters">
+                <div class="search-box">
+                    <span>⌕</span>
+                    <input
+                        v-model="search"
+                        type="search"
+                        placeholder="Rechercher un produit..."
+                    >
                 </div>
 
-                <div class="profile">
-                    <div class="avatar">
-                        {{ currentUser?.name?.charAt(0).toUpperCase() || 'U' }}
-                    </div>
-                    <div class="profile-info">
-                        <strong>{{ currentUser?.name || 'Utilisateur' }}</strong>
-                        <small>Gestionnaire</small>
-                    </div>
-                </div>
-            </header>
+                <select v-model="selectedCategory">
+                    <option value="">Toutes les catégories</option>
+                    <option
+                        v-for="category in props.categories"
+                        :key="category.id"
+                        :value="String(category.id)"
+                    >
+                        {{ category.name }}
+                    </option>
+                </select>
+            </div>
 
-            <section class="content">
-                <div class="page-intro">
-                    <div>
-                        <span class="eyebrow">GESTION COMMERCIALE</span>
-                        <h2>Votre catalogue DXN</h2>
-                        <p>Retrouvez et gérez tous vos produits.</p>
-                    </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>PRODUIT</th>
+                            <th>CATÉGORIE</th>
+                            <th>PRIX</th>
+                            <th>STOCK</th>
+                            <th>DESCRIPTION</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
 
-                    <button class="add-button" @click="showForm = true">
-                        <span>＋</span> Ajouter un produit
-                    </button>
-                </div>
+                    <tbody>
+                        <tr
+                            v-for="product in filteredProducts"
+                            :key="product.id"
+                        >
+                            <td>
+                                <div class="product-cell">
+                                    <div class="product-image">
+                                        <img
+                                            v-if="product.image_path"
+                                            :src="imageUrl(product.image_path)"
+                                            :alt="product.name"
+                                        >
+                                        <span v-else>📦</span>
+                                    </div>
+                                    <strong>{{ product.name }}</strong>
+                                </div>
+                            </td>
 
-                <div class="summary-card">
-                    <div class="summary-icon">📦</div>
-                    <div>
-                        <p>Total des produits</p>
-                        <strong>{{ products.length }}</strong>
-                    </div>
-                </div>
+                            <td>
+                                <span class="category-badge">
+                                    {{ categoryName(product) }}
+                                </span>
+                            </td>
 
-                <section class="catalog-section">
-                    <div class="catalog-heading">
-                        <div>
-                            <h3>Liste des produits</h3>
-                            <p>Consultez les informations de votre catalogue.</p>
-                        </div>
-                    </div>
+                            <td class="price">
+                                {{ formatPrice(product.price) }}
+                            </td>
 
-                    <div class="filters">
-                        <div class="search-box">
-                            <span>⌕</span>
-                            <input
-                                v-model="search"
-                                type="search"
-                                placeholder="Rechercher un produit..."
-                            >
-                        </div>
-
-                        <select v-model="selectedCategory">
-                            <option value="">Toutes les catégories</option>
-                            <option
-                                v-for="category in props.categories"
-                                :key="category.id"
-                                :value="String(category.id)"
-                            >
-                                {{ category.name }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="table-container">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>PRODUIT</th>
-                                    <th>CATÉGORIE</th>
-                                    <th>PRIX</th>
-                                    <th>STOCK</th>
-                                    <th>DESCRIPTION</th>
-                                    <th>ACTIONS</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                <tr
-                                    v-for="product in filteredProducts"
-                                    :key="product.id"
+                            <td>
+                                <span
+                                    class="stock-badge"
+                                    :class="Number(product.stock) <= 5 ? 'low-stock' : 'available'"
                                 >
-                                    <td>
-                                        <div class="product-cell">
-                                            <div class="product-image">
-                                                <img
-                                                    v-if="product.image_path"
-                                                    :src="imageUrl(product.image_path)"
-                                                    :alt="product.name"
-                                                >
-                                                <span v-else>📦</span>
-                                            </div>
-                                            <strong>{{ product.name }}</strong>
-                                        </div>
-                                    </td>
+                                    {{ product.stock }} unités
+                                </span>
+                            </td>
 
-                                    <td>
-                                        <span class="category-badge">
-                                            {{ categoryName(product) }}
-                                        </span>
-                                    </td>
+                            <td class="description">
+                                {{ product.description || '—' }}
+                            </td>
 
-                                    <td class="price">
-                                        {{ formatPrice(product.price) }}
-                                    </td>
+                            <td>
+                                <button
+                                    type="button"
+                                    class="edit-button"
+                                    @click="editProduct(product)"
+                                >
+                                    ✏️ Modifier
+                                </button>
 
-                                    <td>
-                                        <span
-                                            class="stock-badge"
-                                            :class="Number(product.stock) <= 5 ? 'low-stock' : 'available'"
-                                        >
-                                            {{ product.stock }} unités
-                                        </span>
-                                    </td>
+                                <button
+                                    type="button"
+                                    class="delete-button"
+                                    @click="deleteProduct(product)"
+                                >
+                                    🗑️ Supprimer
+                                </button>
+                            </td>
+                        </tr>
 
-                                    <td class="description">
-                                        {{ product.description || '—' }}
-                                    </td>
-                                    <td>
-                                        <button
-                                            type="button"
-                                            class="edit-button"
-                                            @click="editProduct(product)"
-                                        >
-                                            ✏️ Modifier
-                                        </button>
-                                        <button
-                                            type="button"
-                                            class="delete-button"
-                                            @click="deleteProduct(product)"
-                                        >
-                                            🗑️ Supprimer
-                                        </button>
-                                    </td>
-                                </tr>
+                        <tr v-if="filteredProducts.length === 0">
+                            <td colspan="6" class="empty-state">
+                                <span>📦</span>
+                                <strong>Aucun produit trouvé</strong>
+                                <p>
+                                    Ajoutez votre premier produit ou modifiez votre recherche.
+                                </p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
 
-                                <tr v-if="filteredProducts.length === 0">
-                                    <td colspan="6" class="empty-state">
-                                        <span>📦</span>
-                                        <strong>Aucun produit trouvé</strong>
-                                        <p>Ajoutez votre premier produit ou modifiez votre recherche.</p>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+            <div class="table-footer">
+                {{ filteredProducts.length }} produit(s) affiché(s)
+            </div>
+        </section>
 
-                    <div class="table-footer">
-                        {{ filteredProducts.length }} produit(s) affiché(s)
-                    </div>
-                </section>
-
-                <footer>
-                    © 2026 DXN Manager — Gestion commerciale.
-                </footer>
-            </section>
-        </main>
-
-        <!-- FORMULAIRE D'AJOUT -->
-        <div v-if="showForm" class="modal-overlay" @click.self="showForm = false">
+        <!-- FORMULAIRE D'AJOUT ET DE MODIFICATION -->
+        <div
+            v-if="showForm"
+            class="modal-overlay"
+            @click.self="showForm = false"
+        >
             <div class="modal">
                 <div class="modal-header">
                     <div>
-                        <span class="eyebrow">NOUVEAU PRODUIT</span>
-                        <h3>{{ editingProduct ? 'Modifier le produit' : 'Ajouter un produit' }}</h3>
+                        <span class="eyebrow">GESTION DES PRODUITS</span>
+                        <h3>
+                            {{ editingProduct ? 'Modifier le produit' : 'Ajouter un produit' }}
+                        </h3>
                     </div>
-                    <button class="close-button" @click="showForm = false">×</button>
+
+                    <button
+                        class="close-button"
+                        @click="showForm = false"
+                    >
+                        ×
+                    </button>
                 </div>
 
                 <form @submit.prevent="addProduct">
                     <label>Nom du produit *</label>
-                    <input v-model="form.name" type="text" placeholder="Ex : DXN Cocozhi">
-                    <small v-if="form.errors.name" class="error">{{ form.errors.name }}</small>
-                    <label>Catégorie *</label>
+                    <input
+                        v-model="form.name"
+                        type="text"
+                        placeholder="Ex : DXN Cocozhi"
+                    >
+                    <small v-if="form.errors.name" class="error">
+                        {{ form.errors.name }}
+                    </small>
 
+                    <label>Catégorie *</label>
                     <select v-model="form.category_id">
                         <option value="">Choisir une catégorie</option>
                         <option
@@ -320,119 +317,89 @@ const deleteProduct = (product) => {
                         </option>
                     </select>
 
-                    <small v-if="form.errors.category" class="error">
-                        {{ form.errors.category }}
+                    <small v-if="form.errors.category_id" class="error">
+                        {{ form.errors.category_id }}
                     </small>
 
                     <div class="form-row">
                         <div>
                             <label>Prix (DA) *</label>
-                            <input v-model="form.price" type="number" min="0" step="0.01">
-                            <small v-if="form.errors.price" class="error">{{ form.errors.price }}</small>
+                            <input
+                                v-model="form.price"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                            >
+                            <small v-if="form.errors.price" class="error">
+                                {{ form.errors.price }}
+                            </small>
                         </div>
 
                         <div>
                             <label>Quantité en stock *</label>
-                            <input v-model="form.stock" type="number" min="0">
-                            <small v-if="form.errors.stock" class="error">{{ form.errors.stock }}</small>
+                            <input
+                                v-model="form.stock"
+                                type="number"
+                                min="0"
+                            >
+                            <small v-if="form.errors.stock" class="error">
+                                {{ form.errors.stock }}
+                            </small>
                         </div>
                     </div>
 
                     <label>Description</label>
-                    <textarea v-model="form.description" rows="3" placeholder="Description du produit..."></textarea>
+                    <textarea
+                        v-model="form.description"
+                        rows="3"
+                        placeholder="Description du produit..."
+                    ></textarea>
 
                     <label>Photo du produit</label>
-                    <input type="file" accept="image/*" @change="chooseImage">
-                    <small v-if="form.errors.image" class="error">{{ form.errors.image }}</small>
+                    <input
+                        type="file"
+                        accept="image/*"
+                        @change="chooseImage"
+                    >
+
+                    <small v-if="form.errors.image" class="error">
+                        {{ form.errors.image }}
+                    </small>
 
                     <div class="modal-actions">
-                        <button type="button" class="cancel-button" @click="showForm = false">
+                        <button
+                            type="button"
+                            class="cancel-button"
+                            @click="showForm = false"
+                        >
                             Annuler
                         </button>
-                        <button type="submit" class="save-button" :disabled="form.processing">
-                            {{ form.processing ? 'Enregistrement...' : (editingProduct ? 'Enregistrer les modifications' : 'Enregistrer le produit') }}
+
+                        <button
+                            type="submit"
+                            class="save-button"
+                            :disabled="form.processing"
+                        >
+                            {{
+                                form.processing
+                                    ? 'Enregistrement...'
+                                    : (editingProduct
+                                        ? 'Enregistrer les modifications'
+                                        : 'Enregistrer le produit')
+                            }}
                         </button>
                     </div>
                 </form>
             </div>
         </div>
-    </div>
+    </AppLayout>
 </template>
+
+
 
 <style scoped>
 * {
     box-sizing: border-box;
-}
-
-.products-layout {
-    display: flex;
-    min-height: 100vh;
-    background: #faf9f6;
-    color: #26352d;
-    font-family: 'Inter', Arial, sans-serif;
-}
-
-.main-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.topbar {
-    min-height: 85px;
-    padding: 17px 35px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #faf9f6;
-}
-
-.topbar h1 {
-    margin: 0 0 6px;
-    font-size: 25px;
-    color: #222d26;
-}
-
-.topbar p {
-    margin: 0;
-    color: #68736d;
-    font-size: 13px;
-}
-
-.profile {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.avatar {
-    width: 43px;
-    height: 43px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: #e3efe5;
-    color: #245638;
-    font-size: 18px;
-    font-weight: bold;
-}
-
-.profile-info strong,
-.profile-info small {
-    display: block;
-}
-
-.profile-info strong {
-    font-size: 13px;
-}
-
-.profile-info small {
-    margin-top: 5px;
-    color: #818b84;
-    font-size: 11px;
-}
-
-.content {
-    padding: 15px 35px 30px;
 }
 
 .page-intro {
@@ -530,7 +497,6 @@ const deleteProduct = (product) => {
     margin: 0 0 7px;
     font-size: 18px;
 }
-
 
 .modal form select {
     width: 100%;
@@ -727,14 +693,7 @@ tbody tr:hover {
     font-size: 11px;
 }
 
-footer {
-    padding: 25px 0 10px;
-    text-align: center;
-    color: #77827a;
-    font-size: 11px;
-}
-
-/* Fenêtre d'ajout */
+/* Fenêtre d'ajout et de modification */
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -836,16 +795,6 @@ footer {
     cursor: not-allowed;
 }
 
-@media (max-width: 900px) {
-    .content {
-        padding: 15px 20px 25px;
-    }
-
-    .topbar {
-        padding: 17px 20px;
-    }
-}
-
 @media (max-width: 650px) {
     .page-intro {
         align-items: flex-start;
@@ -858,10 +807,6 @@ footer {
 
     .filters select {
         width: 100%;
-    }
-
-    .profile-info {
-        display: none;
     }
 
     .catalog-section {
