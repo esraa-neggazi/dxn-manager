@@ -4,6 +4,8 @@ import { Link, usePage } from '@inertiajs/vue3';
 import Sidebar from '@/Components/Sidebar.vue';
 const page = usePage();
 
+const currentUser = computed(() => page.props.auth?.user);
+
 const props = defineProps({
     stats: {
         type: Object,
@@ -88,9 +90,11 @@ const hideImage = (e) => { e.target.style.visibility = 'hidden'; };
                 </div>
 
                 <div class="profile">
-                    <div class="avatar">A</div>
+                    <div class="avatar">
+                        {{ currentUser?.name?.charAt(0).toUpperCase() || 'U' }}
+                    </div>
                     <div class="profile-info">
-                        <strong>Administrateur</strong>
+                        <strong>{{ currentUser?.name || 'Utilisateur' }}</strong>
                         <small>Gestionnaire</small>
                     </div>
                     <svg class="profile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor"
